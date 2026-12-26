@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b1f3a" />
+  <title>Fisher Fish – Caisse POS</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header / Navigation -->
+    <header class="topbar no-print">
+      <div class="brand" data-nav="dashboard">
+        <span class="brand-icon" aria-hidden="true">🐟</span>
+        <div>
+          <div class="brand-name" id="headerShopName">Fisher Fish</div>
+          <div class="brand-date" id="headerDate"></div>
+        </div>
+      </div>
+      <nav class="topnav" aria-label="Navigation principale">
+        <button class="nav-btn active" data-nav="dashboard">Tableau</button>
+        <button class="nav-btn" data-nav="pos">Nouvelle Vente</button>
+        <button class="nav-btn" data-nav="arrivals">Arrivages</button>
+        <button class="nav-btn" data-nav="reports">Rapports</button>
+        <button class="nav-btn" data-nav="products">Produits</button>
+        <button class="nav-btn" data-nav="settings">Paramètres</button>
+      </nav>
+    </header>
+
+    <main class="main-content no-print">
+      <!-- 1. DASHBOARD -->
+      <section id="view-dashboard" class="view active">
+        <div class="section-header">
+          <div>
+            <h1>Tableau de bord</h1>
+            <p class="subtitle" id="dashDateLabel"></p>
+          </div>
+          <button class="btn btn-primary btn-lg" data-nav="pos">+ Nouvelle Vente</button>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card kpi-primary">
+            <span class="kpi-label">Total Ventes du Jour</span>
+            <strong class="kpi-value" id="kpiTotalSales">0 DA</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Transactions</span>
+            <strong class="kpi-value" id="kpiTxCount">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Ventes Boutique</span>
+            <strong class="kpi-value" id="kpiStoreSales">0 DA</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Ventes Livraison</span>
+            <strong class="kpi-value" id="kpiDeliverySales">0 DA</strong>
+          </div>
+        </div>
+
+        <h2 class="sub-heading">Accès rapide</h2>
+        <div class="quick-grid">
+          <button class="quick-card quick-accent" data-nav="pos">
+            <span class="quick-icon">🧾</span>
+            <span class="quick-title">Nouvelle Vente</span>
+            <span class="quick-desc">Boutique ou livraison Alger</span>
+          </button>
+          <button class="quick-card" data-nav="arrivals">
+            <span class="quick-icon">⚓</span>
+            <span class="quick-title">Arrivages &amp; Prix</span>
+            <span class="quick-desc">Définir les prix du jour</span>
+          </button>
+          <button class="quick-card" data-nav="reports">
+            <span class="quick-icon">📊</span>
+            <span class="quick-title">Rapport Journalier</span>
+            <span class="quick-desc">Historique, CSV et impression</span>
+          </button>
+          <button class="quick-card" data-nav="products">
+            <span class="quick-icon">🐠</span>
+            <span class="quick-title">Produits</span>
+            <span class="quick-desc">Gérer le catalogue</span>
+          </button>
+          <button class="quick-card" data-nav="settings">
+            <span class="quick-icon">⚙️</span>
+            <span class="quick-title">Paramètres</span>
+            <span class="quick-desc">Boutique, baladiyas, sauvegardes</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. POINT OF SALE (NEW SALE) -->
+      <section id="view-pos" class="view">
+        <div class="pos-layout">
+          <!-- Left: Products -->
+          <div class="pos-catalog">
+            <div class="pos-toolbar">
+              <div class="sale-type-toggle" role="group" aria-label="Type de vente">
+                <button type="button" class="toggle-btn active" id="btnSaleStore" data-sale-type="store">
+                  🏪 Boutique
+                </button>
+                <button type="button" class="toggle-btn" id="btnSaleDelivery" data-sale-type="delivery">
+                  🚚 Livraison (Alger)
+                </button>
+              </div>
+              <input type="search" id="posSearch" class="input" placeholder="Rechercher un poisson..." />
+            </div>
+
+            <div id="posProductGrid" class="pos-product-grid"></div>
+          </div>
+
+          <!-- Right: Cart & Checkout -->
+          <aside class="pos-cart">
+            <div class="cart-header">
+              <h2>Panier actuel</h2>
+              <button type="button" class="btn btn-ghost btn-sm" id="btnClearCart">Vider</button>
+            </div>
+
+            <!-- Delivery Details (shown only for Delivery Sale) -->
+            <div id="posDeliveryBox" class="delivery-box hidden">
+              <div class="form-group">
+                <label for="posBaladiya">Baladiya (Alger) *</label>
+                <select id="posBaladiya" class="input"></select>
+              </div>
+              <div class="form-group">
+                <label for="posCustomerPhone">Téléphone client *</label>
+                <input type="tel" id="posCustomerPhone" class="input" placeholder="05XX XX XX XX" inputmode="tel" />
+              </div>
+              <div class="delivery-fee-note">
+                Frais de livraison : <strong id="posDeliveryFeeDisplay">0 DA</strong>
+              </div>
+            </div>
+
+            <!-- Cart Items -->
+            <div id="posCartItems" class="cart-items">
+              <div class="empty-state">Appuyez sur un poisson pour l'ajouter</div>
+            </div>
+
+            <!-- Payment & Totals -->
+            <div class="cart-footer">
+              <div class="payment-row">
+                <span class="label-inline">Paiement :</span>
+                <label class="radio-pill">
+                  <input type="radio" name="paymentMethod" value="cash" checked />
+                  <span>Espèces</span>
+                </label>
+                <label class="radio-pill">
+                  <input type="radio" name="paymentMethod" value="other" />
+                  <span>Autre</span>
+                </label>
+              </div>
+
+              <div class="totals-box">
+                <div class="total-line">
+                  <span>Sous-total produits</span>
+                  <span id="posSubtotal">0 DA</span>
+                </div>
+                <div class="total-line" id="posDeliveryLine" style="display:none;">
+                  <span>Frais de livraison</span>
+                  <span id="posDeliveryFeeLine">0 DA</span>
+                </div>
+                <div class="total-line grand-total">
+                  <span>TOTAL</span>
+                  <span id="posGrandTotal">0 DA</span>
+                </div>
+              </div>
+
+              <button type="button" class="btn btn-primary btn-block btn-lg" id="btnCompleteSale">
+                Valider la vente
+              </button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 3. TODAY'S ARRIVALS & PRICES -->
+      <section id="view-arrivals" class="view">
+        <div class="section-header">
+          <div>
+            <h1>Arrivages &amp; Prix du jour</h1>
+            <p class="subtitle">Sépare les prix du jour des prix par défaut du catalogue.</p>
+          </div>
+          <div class="header-actions">
+            <input type="date" id="arrivalsDate" class="input" />
+            <button type="button" class="btn btn-primary" id="btnAddQuickProduct">+ Nouveau produit</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <p class="hint">
+            Cochez les poissons disponibles aujourd'hui, ajustez leur prix de vente au kg et enregistrez.
+            Les produits cochés apparaissent immédiatement dans <strong>Nouvelle Vente</strong>.
+          </p>
+          <div class="table-wrap">
+            <table class="data-table" id="arrivalsTable">
+              <thead>
+                <tr>
+                  <th>Dispo</th>
+                  <th>Produit</th>
+                  <th>Prix catalogue</th>
+                  <th>Prix du jour (DA/kg)</th>
+                  <th>Note</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="arrivalsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. PRODUCTS MANAGEMENT -->
+      <section id="view-products" class="view">
+        <div class="section-header">
+          <div>
+            <h1>Catalogue Produits</h1>
+            <p class="subtitle">Aucun suivi de stock — uniquement produits et prix par défaut.</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="btnOpenProductModal">+ Ajouter un produit</button>
+        </div>
+
+        <div class="card">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Nom</th>
+                  <th>Catégorie</th>
+                  <th>Prix par défaut (DA/kg)</th>
+                  <th>Statut</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="productsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. DAILY REPORTS -->
+      <section id="view-reports" class="view">
+        <div class="section-header">
+          <div>
+            <h1>Rapports journaliers</h1>
+            <p class="subtitle">Consultez les ventes par date, exportez en CSV ou imprimez.</p>
+          </div>
+          <div class="header-actions">
+            <input type="date" id="reportDate" class="input" />
+            <button type="button" class="btn btn-secondary" id="btnExportCsv">Exporter CSV</button>
+            <button type="button" class="btn btn-primary" id="btnPrintReport">Imprimer le rapport</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid kpi-5">
+          <div class="kpi-card kpi-primary">
+            <span class="kpi-label">Total Ventes</span>
+            <strong class="kpi-value" id="repTotalSales">0 DA</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Nb Ventes</span>
+            <strong class="kpi-value" id="repTxCount">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Boutique</span>
+            <strong class="kpi-value" id="repStoreSales">0 DA</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Livraison</span>
+            <strong class="kpi-value" id="repDeliverySales">0 DA</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Frais Livraison</span>
+            <strong class="kpi-value" id="repDeliveryFees">0 DA</strong>
+          </div>
+        </div>
+
+        <div class="report-split">
+          <div class="card">
+            <h2>Ventes par produit</h2>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Produit</th>
+                    <th>Quantité (kg)</th>
+                    <th>Revenu (DA)</th>
+                  </tr>
+                </thead>
+                <tbody id="repProductsBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Transactions du jour</h2>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>N°</th>
+                    <th>Heure</th>
+                    <th>Type</th>
+                    <th>Total</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="repSalesBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. SETTINGS -->
+      <section id="view-settings" class="view">
+        <div class="section-header">
+          <div>
+            <h1>Paramètres</h1>
+            <p class="subtitle">Informations boutique, zones de livraison Alger et sauvegardes.</p>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <!-- Shop Info -->
+          <div class="card">
+            <h2>Informations de la boutique</h2>
+            <form id="shopSettingsForm">
+              <div class="form-group">
+                <label for="setShopName">Nom de la boutique</label>
+                <input type="text" id="setShopName" class="input" required />
+              </div>
+              <div class="form-group">
+                <label for="setShopPhone">Téléphone boutique (affiché sur le reçu)</label>
+                <input type="tel" id="setShopPhone" class="input" placeholder="05XX XX XX XX" />
+              </div>
+              <div class="form-group">
+                <label for="setPaperWidth">Largeur papier imprimante thermique</label>
+                <select id="setPaperWidth" class="input">
+                  <option value="80">80 mm (Standard POS)</option>
+                  <option value="58">58 mm (Compact)</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-primary">Enregistrer</button>
+            </form>
+          </div>
+
+          <!-- Delivery Baladiyas -->
+          <div class="card">
+            <div class="card-head-row">
+              <h2>Livraison Alger (Baladiyas)</h2>
+              <button type="button" class="btn btn-primary btn-sm" id="btnAddBaladiya">+ Ajouter</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Baladiya</th>
+                    <th>Tarif (DA)</th>
+                    <th>Statut</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="baladiyaBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Data Backup & Restore -->
+          <div class="card settings-full">
+            <h2>Sauvegarde et données locales</h2>
+            <p class="hint">
+              Toutes les données sont enregistrées uniquement sur cette tablette (IndexedDB).
+              Exportez régulièrement une sauvegarde JSON par sécurité.
+            </p>
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary" id="btnExportBackup">Exporter sauvegarde complète (JSON)</button>
+              <label class="btn btn-secondary file-btn">
+                Importer une sauvegarde
+                <input type="file" id="inputImportBackup" accept=".json,application/json" hidden />
+              </label>
+              <button type="button" class="btn btn-danger" id="btnResetAll">Effacer toutes les données</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: Product Add/Edit -->
+  <div id="modalProduct" class="modal hidden no-print" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalProductTitle">Nouveau produit</h3>
+        <button type="button" class="icon-close" data-close="modalProduct">&times;</button>
+      </div>
+      <form id="productForm">
+        <input type="hidden" id="prodId" />
+        <input type="hidden" id="prodAddToToday" value="0" />
+        <div class="form-group">
+          <label for="prodName">Nom du produit *</label>
+          <input type="text" id="prodName" class="input" required placeholder="Ex: Dorade" />
+        </div>
+        <div class="form-group">
+          <label for="prodCategory">Catégorie (optionnel)</label>
+          <input type="text" id="prodCategory" class="input" placeholder="Ex: Poissons, Crustacés" />
+        </div>
+        <div class="form-group">
+          <label for="prodDefaultPrice">Prix par défaut (DA/kg) *</label>
+          <input type="number" id="prodDefaultPrice" class="input" required min="0" step="10" />
+        </div>
+        <div class="form-group">
+          <label for="prodDesc">Description (optionnel)</label>
+          <input type="text" id="prodDesc" class="input" />
+        </div>
+        <div class="form-group checkbox-line">
+          <input type="checkbox" id="prodActive" checked />
+          <label for="prodActive">Produit actif dans le catalogue</label>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close="modalProduct">Annuler</button>
+          <button type="submit" class="btn btn-primary">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Baladiya Add/Edit -->
+  <div id="modalBaladiya" class="modal hidden no-print" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalBaladiyaTitle">Ajouter une Baladiya</h3>
+        <button type="button" class="icon-close" data-close="modalBaladiya">&times;</button>
+      </div>
+      <form id="baladiyaForm">
+        <input type="hidden" id="balId" />
+        <div class="form-group">
+          <label for="balName">Nom de la Baladiya (Alger) *</label>
+          <input type="text" id="balName" class="input" required placeholder="Ex: Hydra" />
+        </div>
+        <div class="form-group">
+          <label for="balPrice">Frais de livraison (DA) *</label>
+          <input type="number" id="balPrice" class="input" required min="0" step="50" />
+        </div>
+        <div class="form-group checkbox-line">
+          <input type="checkbox" id="balActive" checked />
+          <label for="balActive">Livraison active</label>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close="modalBaladiya">Annuler</button>
+          <button type="submit" class="btn btn-primary">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Add Item / Edit Quantity & Sale-only Price -->
+  <div id="modalCartItem" class="modal hidden no-print" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="cartItemModalTitle">Ajouter au panier</h3>
+        <button type="button" class="icon-close" data-close="modalCartItem">&times;</button>
+      </div>
+      <form id="cartItemForm">
+        <input type="hidden" id="ciProductId" />
+        <input type="hidden" id="ciEditIndex" value="-1" />
+        <div class="form-group">
+          <label for="ciQty">Quantité (kg) *</label>
+          <input type="number" id="ciQty" class="input input-lg" required min="0.05" step="0.05" inputmode="decimal" />
+          <div class="quick-qty-row">
+            <button type="button" class="chip-btn" data-qty="0.5">0.5 kg</button>
+            <button type="button" class="chip-btn" data-qty="1">1 kg</button>
+            <button type="button" class="chip-btn" data-qty="1.5">1.5 kg</button>
+            <button type="button" class="chip-btn" data-qty="2">2 kg</button>
+            <button type="button" class="chip-btn" data-qty="3">3 kg</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="ciPrice">Prix unitaire pour CETTE vente (DA/kg) *</label>
+          <input type="number" id="ciPrice" class="input input-lg" required min="0" step="10" inputmode="numeric" />
+          <small class="hint-inline">Ne modifie ni le catalogue ni le prix du jour.</small>
+        </div>
+        <div class="calc-preview">
+          Sous-total : <strong id="ciSubtotalPreview">0 DA</strong>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close="modalCartItem">Annuler</button>
+          <button type="submit" class="btn btn-primary">Confirmer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Receipt Preview / Sale Details -->
+  <div id="modalReceipt" class="modal hidden no-print" role="dialog" aria-modal="true">
+    <div class="modal-card modal-receipt-card">
+      <div class="modal-header">
+        <h3>Reçu de vente</h3>
+        <button type="button" class="icon-close" data-close="modalReceipt">&times;</button>
+      </div>
+      <div id="receiptPreviewArea" class="receipt-preview-wrap"></div>
+      <div class="modal-actions wrap-actions">
+        <button type="button" class="btn btn-ghost" data-close="modalReceipt">Fermer</button>
+        <button type="button" class="btn btn-secondary" id="btnPrintRawBT">Imprimer via RawBT</button>
+        <button type="button" class="btn btn-primary" id="btnPrintBrowser">Imprimer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dedicated Print Container (visible ONLY during window.print()) -->
+  <div id="printArea" class="print-only"></div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast no-print" role="status" aria-live="polite"></div>
+
+  <script src="js/db.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/receipt.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
