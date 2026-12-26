@@ -1,0 +1,11 @@
+{
+  "name": "Fisher Fish POS",
+  "short_name": "Fisher Fish",
+  "description": "Système de caisse hors-ligne pour poissonnerie Fisher Fish",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1f3a",
+  "theme_color": "#0b1f3a",
+  "orientation": "any",
+  "icons": []
+}
